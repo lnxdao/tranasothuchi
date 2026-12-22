@@ -22,26 +22,27 @@ const START_WITH_EMPTY_MENU = ENV.VITE_EMPTY_MENU === "1";
 if (typeof document !== "undefined" && ENV.VITE_BRAND_NAME) document.title = `${ENV.VITE_BRAND_NAME} — Sổ Thu Chi`;
 
 // ---------- Bộ nhận diện riêng cho từng quán (chọn theo khóa dữ liệu) ----------
-const NA_MATCHA_MENU = [
-  // Coffee (giá đặt theo mức thấp của menu, nhân viên chỉnh lại khi bán size lớn)
-  { name: "Cà phê đá", price: 15000 },
-  { name: "Cà phê sữa", price: 16000 },
-  { name: "Cà phê muối", price: 20000 },
-  { name: "Bạc xỉu", price: 18000 },
-  { name: "Cà phê sữa tươi", price: 18000 },
+// price = size M (hoặc giá duy nhất), priceL = size L nếu menu có 2 mức giá
+const NA_MATCHA_BASE = [
+  // Coffee
+  { name: "Cà phê đá", price: 15000, priceL: 18000 },
+  { name: "Cà phê sữa", price: 16000, priceL: 20000 },
+  { name: "Cà phê muối", price: 20000, priceL: 25000 },
+  { name: "Bạc xỉu", price: 18000, priceL: 20000 },
+  { name: "Cà phê sữa tươi", price: 18000, priceL: 20000 },
   // Matcha
-  { name: "Matcha Latte", price: 20000 },
-  { name: "Matcha Latte cà phê", price: 20000 },
-  { name: "Matcha Latte muối", price: 20000 },
-  { name: "Matcha Latte kem trứng", price: 20000 },
-  { name: "Matcha Latte dâu/xoài/đào", price: 20000 },
-  { name: "Matcha Coco", price: 20000 },
-  { name: "Matcha sữa dừa", price: 20000 },
+  { name: "Matcha Latte", price: 20000, priceL: 25000 },
+  { name: "Matcha Latte cà phê", price: 20000, priceL: 25000 },
+  { name: "Matcha Latte muối", price: 20000, priceL: 25000 },
+  { name: "Matcha Latte kem trứng", price: 20000, priceL: 25000 },
+  { name: "Matcha Latte dâu/xoài/đào", price: 20000, priceL: 25000 },
+  { name: "Matcha Coco", price: 20000, priceL: 25000 },
+  { name: "Matcha sữa dừa", price: 20000, priceL: 25000 },
   // Cacao
-  { name: "Cacao sữa", price: 18000 },
-  { name: "Cacao Latte", price: 20000 },
-  { name: "Cacao Latte muối", price: 20000 },
-  { name: "Cacao Latte kem trứng", price: 20000 },
+  { name: "Cacao sữa", price: 18000, priceL: 20000 },
+  { name: "Cacao Latte", price: 20000, priceL: 25000 },
+  { name: "Cacao Latte muối", price: 20000, priceL: 25000 },
+  { name: "Cacao Latte kem trứng", price: 20000, priceL: 25000 },
   // Trà
   { name: "Trà dâu tây", price: 28000 },
   { name: "Trà dâu tằm", price: 25000 },
@@ -71,12 +72,18 @@ const NA_MATCHA_MENU = [
   { name: "Topping: Thạch cacao", price: 5000 },
   { name: "Topping: Thạch sữa", price: 5000 },
 ];
+const NA_MATCHA_MENU = NA_MATCHA_BASE.flatMap((m) => (m.priceL
+  ? [{ name: `${m.name} (M)`, price: m.price }, { name: `${m.name} (L)`, price: m.priceL }]
+  : [{ name: m.name, price: m.price }]));
+// Menu bản đầu (chưa tách size) — nếu quán chưa sửa gì thì tự nâng lên bản có size M/L
+const NA_MATCHA_MENU_V1 = NA_MATCHA_BASE.map((m) => ({ name: m.name, price: m.price }));
 
 const BRAND_PRESETS = {
   "na-matcha-so-thu-chi": {
     logo: `${ENV.BASE_URL || "/"}na-matcha-logo.png`,
     icon: `${ENV.BASE_URL || "/"}na-matcha-icon.png`,
     menu: NA_MATCHA_MENU,
+    menuV1: NA_MATCHA_MENU_V1,
     theme: {
       bg: "#FDFAE4", primary: "#39571D", primaryLight: "#4F7230", mango: "#6F9A2E", cream: "#F5F1CC",
       ink: "#26361A", inkSoft: "#68704F", line: "#E3DFB9", headerSub: "#E4EAC9",
@@ -417,7 +424,10 @@ export default function App() {
       }
       const storedMenu = parsed && parsed.menuItems;
       const seedMenu = PRESET.menu || (START_WITH_EMPTY_MENU ? [] : DEFAULT_MENU);
-      setMenuItems(storedMenu && storedMenu.length ? storedMenu : seedMenu.map((m) => ({ id: uid(), ...m })));
+      const v1 = PRESET.menuV1;
+      const storedIsOldSeed = !!(v1 && storedMenu && storedMenu.length === v1.length
+        && storedMenu.every((m, i) => m.name === v1[i].name && Number(m.price) === v1[i].price));
+      setMenuItems(storedMenu && storedMenu.length && !storedIsOldSeed ? storedMenu : seedMenu.map((m) => ({ id: uid(), ...m })));
       const storedCategories = parsed && parsed.expenseCategories;
       setExpenseCategories(storedCategories && storedCategories.length ? storedCategories : DEFAULT_EXPENSE_CATEGORIES);
       setReady(true);
