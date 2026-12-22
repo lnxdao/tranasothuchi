@@ -11,8 +11,87 @@ import {
   Lock, Unlock, LogOut, X, ShoppingCart, ClipboardList,
 } from "lucide-react";
 
+// Cấu hình theo từng quán — mỗi deploy (Vercel project) đặt biến môi trường riêng.
+// Không đặt gì => chạy đúng như quán Trà Na hiện tại.
+const ENV = import.meta.env || {};
+const BRAND_NAME = ENV.VITE_BRAND_NAME || "TIỆM TRÀ TRÁI CÂY TRÀ NA";
+const STORAGE_KEY = ENV.VITE_STORAGE_KEY || "quan-nuoc-so-thu-chi";
+const ADMIN_PASS = ENV.VITE_ADMIN_PASS || "123123";
+const ADMIN_FLAG_KEY = ENV.VITE_STORAGE_KEY ? `${ENV.VITE_STORAGE_KEY}-admin-unlocked` : "tra-na-admin-unlocked";
+const START_WITH_EMPTY_MENU = ENV.VITE_EMPTY_MENU === "1";
+if (typeof document !== "undefined" && ENV.VITE_BRAND_NAME) document.title = `${ENV.VITE_BRAND_NAME} — Sổ Thu Chi`;
+
+// ---------- Bộ nhận diện riêng cho từng quán (chọn theo khóa dữ liệu) ----------
+const NA_MATCHA_MENU = [
+  // Coffee (giá đặt theo mức thấp của menu, nhân viên chỉnh lại khi bán size lớn)
+  { name: "Cà phê đá", price: 15000 },
+  { name: "Cà phê sữa", price: 16000 },
+  { name: "Cà phê muối", price: 20000 },
+  { name: "Bạc xỉu", price: 18000 },
+  { name: "Cà phê sữa tươi", price: 18000 },
+  // Matcha
+  { name: "Matcha Latte", price: 20000 },
+  { name: "Matcha Latte cà phê", price: 20000 },
+  { name: "Matcha Latte muối", price: 20000 },
+  { name: "Matcha Latte kem trứng", price: 20000 },
+  { name: "Matcha Latte dâu/xoài/đào", price: 20000 },
+  { name: "Matcha Coco", price: 20000 },
+  { name: "Matcha sữa dừa", price: 20000 },
+  // Cacao
+  { name: "Cacao sữa", price: 18000 },
+  { name: "Cacao Latte", price: 20000 },
+  { name: "Cacao Latte muối", price: 20000 },
+  { name: "Cacao Latte kem trứng", price: 20000 },
+  // Trà
+  { name: "Trà dâu tây", price: 28000 },
+  { name: "Trà dâu tằm", price: 25000 },
+  { name: "Trà lựu đỏ", price: 25000 },
+  { name: "Trà atiso", price: 25000 },
+  { name: "Trà xoài chanh dây", price: 20000 },
+  { name: "Trà thơm chanh dây", price: 20000 },
+  { name: "Trà ổi", price: 20000 },
+  { name: "Trà đào", price: 20000 },
+  { name: "Trà nhãn", price: 22000 },
+  { name: "Trà nhiệt đới", price: 25000 },
+  { name: "Trà mãng cầu", price: 25000 },
+  { name: "Trà mix tùy chọn", price: 28000 },
+  // Trà 1 lít
+  { name: "Trà tắc 1 lít", price: 12000 },
+  { name: "Trà lai 1 lít", price: 12000 },
+  { name: "Trà chanh dây 1 lít", price: 15000 },
+  // Topping
+  { name: "Topping: Trân châu trắng", price: 3000 },
+  { name: "Topping: Trân châu ô long", price: 5000 },
+  { name: "Topping: Hạt nổ củ năng", price: 5000 },
+  { name: "Topping: Kem muối", price: 7000 },
+  { name: "Topping: Kem trứng", price: 7000 },
+  { name: "Topping: Đác rim", price: 5000 },
+  { name: "Topping: Thạch matcha", price: 5000 },
+  { name: "Topping: Thạch cà phê", price: 5000 },
+  { name: "Topping: Thạch cacao", price: 5000 },
+  { name: "Topping: Thạch sữa", price: 5000 },
+];
+
+const BRAND_PRESETS = {
+  "na-matcha-so-thu-chi": {
+    logo: `${ENV.BASE_URL || "/"}na-matcha-logo.png`,
+    icon: `${ENV.BASE_URL || "/"}na-matcha-icon.png`,
+    menu: NA_MATCHA_MENU,
+    theme: {
+      bg: "#FDFAE4", primary: "#39571D", primaryLight: "#4F7230", mango: "#6F9A2E", cream: "#F5F1CC",
+      ink: "#26361A", inkSoft: "#68704F", line: "#E3DFB9", headerSub: "#E4EAC9",
+    },
+  },
+};
+const PRESET = BRAND_PRESETS[STORAGE_KEY] || {};
+if (typeof document !== "undefined" && PRESET.icon) {
+  let link = document.querySelector("link[rel~='icon']");
+  if (!link) { link = document.createElement("link"); link.rel = "icon"; document.head.appendChild(link); }
+  link.href = PRESET.icon;
+}
+
 // ---------- palette / tokens ----------
-const C = {
+const BASE_C = {
   bg: "#F1F5EE",
   card: "#FFFFFF",
   primary: "#1F4D3F",
@@ -25,7 +104,9 @@ const C = {
   line: "#DFE7DC",
   warn: "#D9822B",
   loss: "#B23B3B",
+  headerSub: "#C9DCD3",
 };
+const C = { ...BASE_C, ...(PRESET.theme || {}) };
 
 // ---------- Menu Trà Na (dữ liệu khởi tạo — có thể sửa trong app ở tab Menu) ----------
 const DEFAULT_MENU = [
@@ -59,16 +140,6 @@ const CHANNELS = [
 const UNITS = ["kg", "g", "lít", "ml", "ly", "gói", "chai", "hộp", "cái", "khác"];
 const PAYMENT_METHODS = ["Tiền mặt", "Chuyển khoản"];
 const LOSS_REASONS = ["Hao hụt / hỏng", "Kiểm kho - hao hụt"];
-
-// Cấu hình theo từng quán — mỗi deploy (Vercel project) đặt biến môi trường riêng.
-// Không đặt gì => chạy đúng như quán Trà Na hiện tại.
-const ENV = import.meta.env || {};
-const BRAND_NAME = ENV.VITE_BRAND_NAME || "TIỆM TRÀ TRÁI CÂY TRÀ NA";
-const STORAGE_KEY = ENV.VITE_STORAGE_KEY || "quan-nuoc-so-thu-chi";
-const ADMIN_PASS = ENV.VITE_ADMIN_PASS || "123123";
-const ADMIN_FLAG_KEY = ENV.VITE_STORAGE_KEY ? `${ENV.VITE_STORAGE_KEY}-admin-unlocked` : "tra-na-admin-unlocked";
-const START_WITH_EMPTY_MENU = ENV.VITE_EMPTY_MENU === "1";
-if (typeof document !== "undefined" && ENV.VITE_BRAND_NAME) document.title = `${ENV.VITE_BRAND_NAME} — Sổ Thu Chi`;
 
 const todayISO = () => new Date().toLocaleDateString("en-CA");
 const monthPrefix = () => todayISO().slice(0, 7);
@@ -345,7 +416,8 @@ export default function App() {
         setStockMovements(parsed.stockMovements || []);
       }
       const storedMenu = parsed && parsed.menuItems;
-      setMenuItems(storedMenu && storedMenu.length ? storedMenu : (START_WITH_EMPTY_MENU ? [] : DEFAULT_MENU.map((m) => ({ id: uid(), ...m }))));
+      const seedMenu = PRESET.menu || (START_WITH_EMPTY_MENU ? [] : DEFAULT_MENU);
+      setMenuItems(storedMenu && storedMenu.length ? storedMenu : seedMenu.map((m) => ({ id: uid(), ...m })));
       const storedCategories = parsed && parsed.expenseCategories;
       setExpenseCategories(storedCategories && storedCategories.length ? storedCategories : DEFAULT_EXPENSE_CATEGORIES);
       setReady(true);
@@ -561,10 +633,18 @@ export default function App() {
       <div style={{ background: C.primary, padding: "20px 20px 28px", borderRadius: "0 0 24px 24px" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Droplet size={20} color={C.mango} fill={C.mango} />
-            <span className="ff-display" style={{ color: "#fff", fontSize: 15.5, fontWeight: 600, letterSpacing: 0.2 }}>
-              {BRAND_NAME}
-            </span>
+            {PRESET.logo ? (
+              <div style={{ background: C.bg, borderRadius: 14, padding: "4px 12px 4px 8px", display: "flex", alignItems: "center" }}>
+                <img src={PRESET.logo} alt={BRAND_NAME} style={{ height: 38, display: "block" }} />
+              </div>
+            ) : (
+              <>
+                <Droplet size={20} color={C.mango} fill={C.mango} />
+                <span className="ff-display" style={{ color: "#fff", fontSize: 15.5, fontWeight: 600, letterSpacing: 0.2 }}>
+                  {BRAND_NAME}
+                </span>
+              </>
+            )}
           </div>
           <div style={{ display: "flex", gap: 6 }}>
             {role === "admin" ? (
@@ -617,7 +697,7 @@ export default function App() {
             )}
           </div>
         </div>
-        <div style={{ color: "#C9DCD3", fontSize: 12.5, marginTop: 2 }}>
+        <div style={{ color: C.headerSub, fontSize: 12.5, marginTop: PRESET.logo ? 8 : 2 }}>
           {new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
         </div>
       </div>
