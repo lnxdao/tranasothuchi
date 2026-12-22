@@ -60,9 +60,15 @@ const UNITS = ["kg", "g", "lít", "ml", "ly", "gói", "chai", "hộp", "cái", "
 const PAYMENT_METHODS = ["Tiền mặt", "Chuyển khoản"];
 const LOSS_REASONS = ["Hao hụt / hỏng", "Kiểm kho - hao hụt"];
 
-const STORAGE_KEY = "quan-nuoc-so-thu-chi";
-const ADMIN_PASS = "123123";
-const ADMIN_FLAG_KEY = "tra-na-admin-unlocked";
+// Cấu hình theo từng quán — mỗi deploy (Vercel project) đặt biến môi trường riêng.
+// Không đặt gì => chạy đúng như quán Trà Na hiện tại.
+const ENV = import.meta.env || {};
+const BRAND_NAME = ENV.VITE_BRAND_NAME || "TIỆM TRÀ TRÁI CÂY TRÀ NA";
+const STORAGE_KEY = ENV.VITE_STORAGE_KEY || "quan-nuoc-so-thu-chi";
+const ADMIN_PASS = ENV.VITE_ADMIN_PASS || "123123";
+const ADMIN_FLAG_KEY = ENV.VITE_STORAGE_KEY ? `${ENV.VITE_STORAGE_KEY}-admin-unlocked` : "tra-na-admin-unlocked";
+const START_WITH_EMPTY_MENU = ENV.VITE_EMPTY_MENU === "1";
+if (typeof document !== "undefined" && ENV.VITE_BRAND_NAME) document.title = `${ENV.VITE_BRAND_NAME} — Sổ Thu Chi`;
 
 const todayISO = () => new Date().toLocaleDateString("en-CA");
 const monthPrefix = () => todayISO().slice(0, 7);
@@ -339,7 +345,7 @@ export default function App() {
         setStockMovements(parsed.stockMovements || []);
       }
       const storedMenu = parsed && parsed.menuItems;
-      setMenuItems(storedMenu && storedMenu.length ? storedMenu : DEFAULT_MENU.map((m) => ({ id: uid(), ...m })));
+      setMenuItems(storedMenu && storedMenu.length ? storedMenu : (START_WITH_EMPTY_MENU ? [] : DEFAULT_MENU.map((m) => ({ id: uid(), ...m }))));
       const storedCategories = parsed && parsed.expenseCategories;
       setExpenseCategories(storedCategories && storedCategories.length ? storedCategories : DEFAULT_EXPENSE_CATEGORIES);
       setReady(true);
@@ -557,7 +563,7 @@ export default function App() {
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Droplet size={20} color={C.mango} fill={C.mango} />
             <span className="ff-display" style={{ color: "#fff", fontSize: 15.5, fontWeight: 600, letterSpacing: 0.2 }}>
-              TIỆM TRÀ TRÁI CÂY TRÀ NA
+              {BRAND_NAME}
             </span>
           </div>
           <div style={{ display: "flex", gap: 6 }}>

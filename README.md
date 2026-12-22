@@ -54,3 +54,16 @@ cp .env.example .env
 # rồi điền VITE_SUPABASE_URL và VITE_SUPABASE_ANON_KEY vào file .env
 npm run dev
 ```
+
+## Chạy thêm quán thứ 2 (VD: Na Matcha) từ cùng repo này
+
+Tạo thêm 1 project Vercel mới, import **cùng repo**, dùng **cùng** `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, và thêm 4 biến để tách dữ liệu + đổi tên:
+
+| Biến | Giá trị cho Na Matcha |
+|---|---|
+| `VITE_BRAND_NAME` | `NA MATCHA` |
+| `VITE_STORAGE_KEY` | `na-matcha-so-thu-chi` (khác Trà Na → dữ liệu tách riêng hoàn toàn) |
+| `VITE_ADMIN_PASS` | mật khẩu chủ tiệm (mặc định 123123) |
+| `VITE_EMPTY_MENU` | `1` (bắt đầu với menu trống) |
+
+Mỗi lần cập nhật code và push lên `main`, cả 2 app tự deploy lại.
